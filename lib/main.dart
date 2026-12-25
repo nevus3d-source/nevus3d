@@ -520,7 +520,7 @@ class _HomePageState extends State<HomePage> {
           ),
           clipBehavior: Clip.antiAlias,
           child: Image.asset(
-            'assets/images/nevus3d2.png',
+            'assets/images/nevus 3d 2.png',
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
               return const Center(
@@ -778,14 +778,27 @@ class _HomePageState extends State<HomePage> {
                 }
 
                 return SliverGrid(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final product = filteredProducts[index];
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final product = filteredProducts[index];
 
-                    return ProductCard(
-                      product: product,
-                      onTap: () => openProduct(product),
-                    );
-                  }, childCount: filteredProducts.length),
+                      return ProductCard(
+                        key: ValueKey(product.id),
+                        product: product,
+                        onTap: () => openProduct(product),
+                      );
+                    },
+                    childCount: filteredProducts.length,
+                    findChildIndexCallback: (Key key) {
+                      if (key is ValueKey<String>) {
+                        final index = filteredProducts.indexWhere(
+                          (product) => product.id == key.value,
+                        );
+                        return index == -1 ? null : index;
+                      }
+                      return null;
+                    },
+                  ),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
                     crossAxisSpacing: 20,
@@ -1205,7 +1218,11 @@ class ProductCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: ProductImage(product: product, iconSize: 85),
+                    child: ProductImage(
+                      key: ValueKey('card-image-${product.id}'),
+                      product: product,
+                      iconSize: 85,
+                    ),
                   ),
                   Positioned(
                     top: 12,
