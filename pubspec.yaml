@@ -29,3 +29,4 @@ flutter:
 
   assets:
     - assets/models/nevus3d.glb
+    - assets/images/nevus3d2.png
