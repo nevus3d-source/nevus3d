@@ -520,7 +520,7 @@ class _HomePageState extends State<HomePage> {
           ),
           clipBehavior: Clip.antiAlias,
           child: Image.asset(
-            'assets/images/nevus 3d 2.png',
+            'assets/images/nevus3d2.png',
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
               return const Center(
