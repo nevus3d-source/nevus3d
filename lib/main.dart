@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 
 void main() {
   runApp(const Nevus3D());
@@ -86,31 +87,36 @@ double _toDouble(dynamic value) =>
 bool _toBool(dynamic value) {
   if (value is bool) return value;
   final normalized = value.toString().trim().toLowerCase();
+
   return normalized == 'true' ||
       normalized == 'si' ||
       normalized == 'sí' ||
       normalized == '1';
 }
 
-// Convierte los formatos habituales de enlaces compartidos de Google Drive
-// en una URL de miniatura que entrega directamente los bytes de la imagen.
 String _normalizeDriveImageUrl(String rawUrl) {
   final raw = rawUrl.trim();
   if (raw.isEmpty) return '';
 
   final uri = Uri.tryParse(raw);
+
   if (uri == null || !uri.host.toLowerCase().contains('drive.google.com')) {
     return raw;
   }
 
   String? fileId = uri.queryParameters['id'];
   final segments = uri.pathSegments;
+
   if ((fileId == null || fileId.isEmpty) && segments.contains('d')) {
     final index = segments.indexOf('d');
-    if (index + 1 < segments.length) fileId = segments[index + 1];
+
+    if (index + 1 < segments.length) {
+      fileId = segments[index + 1];
+    }
   }
 
   if (fileId == null || fileId.isEmpty) return raw;
+
   return 'https://drive.google.com/thumbnail?id=${Uri.encodeComponent(fileId)}&sz=w1200';
 }
 
@@ -175,8 +181,8 @@ class _HomePageState extends State<HomePage> {
   String? productsError;
 
   final TextEditingController searchController = TextEditingController();
-
   final ScrollController _scrollController = ScrollController();
+
   final GlobalKey _productsKey = GlobalKey();
   final GlobalKey _aboutKey = GlobalKey();
   final GlobalKey _contactKey = GlobalKey();
@@ -184,6 +190,7 @@ class _HomePageState extends State<HomePage> {
   List<String> get categories {
     final values = products.map((product) => product.category).toSet().toList()
       ..sort();
+
     return ['Todos', ...values];
   }
 
@@ -204,13 +211,15 @@ class _HomePageState extends State<HomePage> {
       }
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+
       if (decoded['success'] != true) {
         throw Exception(
           decoded['error'] ?? 'No se pudieron cargar los productos.',
         );
       }
 
-      final rows = (decoded['productos'] as List<dynamic>? ?? []);
+      final rows = decoded['productos'] as List<dynamic>? ?? [];
+
       final loaded = rows
           .whereType<Map<String, dynamic>>()
           .map(Product.fromJson)
@@ -223,14 +232,19 @@ class _HomePageState extends State<HomePage> {
           .toList();
 
       if (!mounted) return;
+
       setState(() {
         products = loaded;
         isLoadingProducts = false;
         productsError = null;
-        if (!categories.contains(selectedCategory)) selectedCategory = 'Todos';
+
+        if (!categories.contains(selectedCategory)) {
+          selectedCategory = 'Todos';
+        }
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         isLoadingProducts = false;
         productsError = error.toString();
@@ -301,12 +315,15 @@ class _HomePageState extends State<HomePage> {
           );
         }
         break;
+
       case 'Productos':
         scrollToProducts();
         break;
+
       case 'Nosotros':
         _scrollToSection(_aboutKey);
         break;
+
       case 'Contacto':
         _scrollToSection(_contactKey);
         break;
@@ -441,7 +458,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ----------------------------------------------------
-  // HERO
+  // HERO - PORTADA CON MODELO 3D INTERACTIVO
   // ----------------------------------------------------
 
   Widget _buildHero() {
@@ -451,11 +468,12 @@ class _HomePageState extends State<HomePage> {
 
         final textContent = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withOpacity(0.8),
                 borderRadius: BorderRadius.circular(30),
               ),
               child: const Text(
@@ -473,16 +491,17 @@ class _HomePageState extends State<HomePage> {
               'Ideas que toman\nforma en 3D.',
               style: TextStyle(
                 color: darkColor,
-                fontSize: mobile ? 38 : 56,
-                height: 1.1,
+                fontSize: mobile ? 40 : 59,
+                height: 1.08,
                 fontWeight: FontWeight.w900,
+                letterSpacing: -1.5,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             const Text(
               'Descubre productos únicos fabricados con '
               'impresión 3D. Diseños creativos, accesorios '
-              'y piezas especiales para ti.',
+              'y piezas especiales creadas para ti.',
               style: TextStyle(
                 color: Color(0xFF665957),
                 fontSize: 16,
@@ -496,40 +515,151 @@ class _HomePageState extends State<HomePage> {
                 backgroundColor: darkColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 18,
+                  horizontal: 27,
+                  vertical: 19,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                elevation: 0,
               ),
               child: const Text(
                 'EXPLORAR PRODUCTOS  →',
-                style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.7,
+                ),
               ),
+            ),
+            const SizedBox(height: 22),
+            const Row(
+              children: [
+                Icon(Icons.touch_app_rounded, color: primaryColor, size: 19),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Gira y explora nuestro modelo 3D',
+                    style: TextStyle(
+                      color: Color(0xFF806B67),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         );
 
-        final imageContent = Container(
+        final modelContent = Container(
           width: double.infinity,
-          height: mobile ? 230 : 330,
+          height: mobile ? 360 : 490,
           decoration: BoxDecoration(
             color: const Color(0xFFE9D2CB),
             borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF8F625B).withOpacity(0.13),
+                blurRadius: 35,
+                offset: const Offset(0, 18),
+              ),
+            ],
           ),
-          child: const Center(
-            child: Icon(
-              Icons.view_in_ar_rounded,
-              size: 155,
-              color: Color(0xFFAD7771),
-            ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ModelViewer(
+                  src: 'assets/models/nevus3d.glb',
+                  alt: 'Modelo 3D de NEVUS3D',
+                  backgroundColor: const Color(0xFFE9D2CB),
+                  autoRotate: true,
+                  autoRotateDelay: 0,
+                  rotationPerSecond: '25deg',
+                  cameraControls: true,
+                  disableZoom: false,
+                  ar: false,
+                  shadowIntensity: 1.2,
+                  shadowSoftness: 0.9,
+                  exposure: 1.1,
+                  cameraOrbit: '0deg 75deg 105%',
+                  fieldOfView: '30deg',
+                ),
+              ),
+              Positioned(
+                top: 18,
+                left: 18,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.view_in_ar_rounded,
+                        size: 15,
+                        color: primaryColor,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'EXPERIENCIA 3D',
+                        style: TextStyle(
+                          color: darkColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 17,
+                right: 17,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.8),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.threed_rotation_rounded,
+                        size: 15,
+                        color: primaryColor,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        '360°',
+                        style: TextStyle(
+                          color: darkColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
 
         return Container(
           margin: EdgeInsets.all(mobile ? 15 : 35),
-          padding: EdgeInsets.all(mobile ? 25 : 55),
+          padding: EdgeInsets.all(mobile ? 20 : 45),
           decoration: BoxDecoration(
             color: softPink,
             borderRadius: BorderRadius.circular(28),
@@ -539,16 +669,16 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     textContent,
-                    const SizedBox(height: 35),
-                    imageContent,
+                    const SizedBox(height: 28),
+                    modelContent,
                   ],
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(flex: 5, child: textContent),
-                    const SizedBox(width: 35),
-                    Expanded(flex: 5, child: imageContent),
+                    const SizedBox(width: 25),
+                    Expanded(flex: 6, child: modelContent),
                   ],
                 ),
         );
@@ -762,10 +892,9 @@ class _HomePageState extends State<HomePage> {
                 final width = constraints.crossAxisExtent;
 
                 int columns = 4;
+
                 if (width < 550) {
                   columns = 2;
-                } else if (width < 850) {
-                  columns = 3;
                 } else if (width < 1100) {
                   columns = 3;
                 }
@@ -807,9 +936,10 @@ class _HomePageState extends State<HomePage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final mobile = constraints.maxWidth < 700;
-          final story = Column(
+
+          const story = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
                 'SOMOS NEVUS3D',
                 style: TextStyle(
@@ -894,7 +1024,7 @@ class _HomePageState extends State<HomePage> {
 
           return Row(
             children: [
-              Expanded(flex: 6, child: story),
+              const Expanded(flex: 6, child: story),
               const SizedBox(width: 30),
               Expanded(flex: 4, child: visual),
             ],
@@ -919,9 +1049,10 @@ class _HomePageState extends State<HomePage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final mobile = constraints.maxWidth < 650;
-          final details = Column(
+
+          const details = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
                 'HABLEMOS DE TU IDEA',
                 style: TextStyle(
@@ -1016,7 +1147,7 @@ class _HomePageState extends State<HomePage> {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(child: details),
+              const Expanded(child: details),
               const SizedBox(width: 30),
               SizedBox(width: 260, child: actions),
             ],
@@ -1072,7 +1203,7 @@ class _HomePageState extends State<HomePage> {
           );
 
           final contactButton = ElevatedButton.icon(
-            onPressed: () => sendCustomWhatsApp(),
+            onPressed: sendCustomWhatsApp,
             icon: const Icon(Icons.message_rounded),
             label: const Text('CONSULTAR POR WHATSAPP'),
             style: ElevatedButton.styleFrom(
@@ -1143,7 +1274,6 @@ class _HomePageState extends State<HomePage> {
 }
 
 // ======================================================
-// ======================================================
 // ENCABEZADO FIJO DURANTE EL SCROLL
 // ======================================================
 
@@ -1174,6 +1304,7 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
+// ======================================================
 // TARJETA DE PRODUCTO
 // ======================================================
 
@@ -1303,8 +1434,6 @@ class ProductCard extends StatelessWidget {
 
 // ======================================================
 // IMAGEN DEL PRODUCTO
-// Cuando imageUrl esté vacío se mostrará un diseño
-// provisional. Luego puedes colocar tus fotografías.
 // ======================================================
 
 class ProductImage extends StatelessWidget {
@@ -1319,7 +1448,6 @@ class ProductImage extends StatelessWidget {
       return Image.network(
         product.imageUrl,
         fit: BoxFit.contain,
-        // Usa un elemento HTML <img> para evitar XMLHttpRequest/CORS en Drive.
         webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
         errorBuilder: (context, error, stackTrace) {
           return _placeholder();
@@ -1531,7 +1659,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
         ),
         if (product.height > 0 || product.length > 0 || product.width > 0) ...[
           const SizedBox(height: 22),
-
           const Text(
             'DIMENSIONES DE LA PIEZA',
             style: TextStyle(
@@ -1542,7 +1669,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
             ),
           ),
           const SizedBox(height: 12),
-
           Row(
             children: [
               _dimension('ALTO', product.height),
@@ -1553,7 +1679,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
             ],
           ),
         ],
-
         const SizedBox(height: 24),
         const Text(
           'PRECIOS',
@@ -1565,7 +1690,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
           ),
         ),
         const SizedBox(height: 10),
-
         Row(
           children: [
             Expanded(child: _priceBox('Por unidad', product.unitPrice)),
@@ -1573,7 +1697,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
             Expanded(child: _priceBox('Por docena', product.dozenPrice)),
           ],
         ),
-
         const SizedBox(height: 24),
         const Text(
           'CANTIDAD DE PIEZAS',
@@ -1584,7 +1707,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
           ),
         ),
         const SizedBox(height: 12),
-
         Row(
           children: [
             _quantityButton(Icons.remove, () {
@@ -1606,7 +1728,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
             _quantityButton(Icons.add, () => setState(() => quantity++)),
           ],
         ),
-
         const SizedBox(height: 18),
         Container(
           width: double.infinity,
@@ -1643,7 +1764,6 @@ Quisiera confirmar la disponibilidad y proceder con mi pedido. ¡Gracias!
             ],
           ),
         ),
-
         const SizedBox(height: 18),
         SizedBox(
           width: double.infinity,
